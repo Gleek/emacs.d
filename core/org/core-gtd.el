@@ -737,6 +737,7 @@ Does not skip items without a parent."
   :commands org-upcoming-modeline-mode
   :config
   (setopt org-upcoming-modeline-only-show-soon t
+          org-upcoming-modeline-soon (* 10 60)
           org-upcoming-modeline-show-running t)
   (setq org-upcoming-modeline-keep-late 600))
 
@@ -763,17 +764,6 @@ Does not skip items without a parent."
   (setq org-timeline-show-title-in-blocks t)
   (set-face-attribute 'org-timeline-block nil :inherit 'highlight :background nil))
 
-
-
-(defun +org-timegrid-toggle-repeaters ()
-  "Toggle repeating Org timestamps and refresh the calendar."
-  (interactive)
-  (setq org-timegrid-org-show-repeaters
-        (not org-timegrid-org-show-repeaters))
-  (org-timegrid--refresh-data)
-  (message "Repeating calendar entries %s"
-           (if org-timegrid-org-show-repeaters "shown" "hidden")))
-
 (defun +org-timegrid-item-to-worklog (&optional file)
   "Push the selected time-grid block to FILE."
   (interactive)
@@ -790,7 +780,6 @@ Does not skip items without a parent."
   :bind (("C-c a c" . org-timegrid-week)
          :map org-timegrid-mode-map
          ("s" . org-save-all-org-buffers)
-         ("T" . +org-timegrid-toggle-repeaters)
          ("W" . +org-timegrid-item-to-worklog)
          ("L" . +org-timegrid-item-to-lifelog))
   :config

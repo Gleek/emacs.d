@@ -296,6 +296,7 @@ the capture popup."
               ("C-z d" . excalimacs-create-drawing))
   :hook (org-mode . excalimacs-minor-mode)
   :custom
+  (excalimacs-plugins '(pens))
   (excalimacs-directory (concat +roam-directory "resource/excalidraw")))
 
 (provide 'core-org-notes)

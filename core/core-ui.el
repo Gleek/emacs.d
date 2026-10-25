@@ -25,7 +25,7 @@
                     :family (if IS-ANDROID "sans" "Roboto Mono") :height 1.0)
 (set-face-attribute 'fixed-pitch nil :family default-font :height 1.0)
 (unless IS-ANDROID
-  (set-fontset-font t 'arabic "Noto Nastaliq Urdu 25"))
+  (set-fontset-font t 'arabic "Noto Nastaliq Urdu 11"))
 
 (defun +italic-comments(&rest _)
   (set-face-attribute 'font-lock-comment-face nil :inherit 'italic))
@@ -133,21 +133,57 @@
     (mapc #'disable-theme custom-enabled-themes))
 
   (defun +apply-theme (theme-type)
-    (+disable-all-themes)
-    (setq +theme-type theme-type)
-    (disable-theme 'solaire-swap-bg-theme)
-    (let ((theme (if (eq theme-type 'light) +light-theme +dark-theme)))
-      (load-theme theme t t)
-      (enable-theme theme))
-    (solaire-global-mode t)
-    (set-frame-parameter nil 'background-mode +theme-type))
+    (let ((started (float-time))
+          (completed nil)
+          (theme (if (eq theme-type 'light) +light-theme +dark-theme)))
+      (message "[theme %s] Applying %s; disabling %S"
+               (format-time-string "%T") theme custom-enabled-themes)
+      (unwind-protect
+          (progn
+            (+disable-all-themes)
+            (setq +theme-type theme-type)
+            (disable-theme 'solaire-swap-bg-theme)
+            (message "[theme] Loading %s" theme)
+            (load-theme theme t t)
+            (message "[theme] Enabling %s (including theme hooks)" theme)
+            (enable-theme theme)
+            (message "[theme] Updating solaire and frame background")
+            (solaire-global-mode t)
+            (set-frame-parameter nil 'background-mode +theme-type)
+            (setq completed t))
+        (message "[theme] %s %s after %.3fs"
+                 (if completed "Finished" "Aborted") theme
+                 (- (float-time) started)))))
 
   (defun +switch-theme-type()
     (interactive)
     (+apply-theme (if (eq +theme-type 'light) 'dark 'light)))
 
+  (defvar +system-theme-timer nil)
+
+  (defun +schedule-system-theme (theme-type)
+    "Apply the latest system appearance outside the native callback."
+    (message "[theme %s] Appearance notification: %s; current: %s; pending: %s"
+             (format-time-string "%T") theme-type +theme-type
+             (timerp +system-theme-timer))
+    (when (timerp +system-theme-timer)
+      (cancel-timer +system-theme-timer))
+    (setq +system-theme-timer
+          (run-at-time
+           0.1 nil
+           (lambda (appearance)
+             (setq +system-theme-timer nil)
+             (if (and (eq appearance +theme-type)
+                          (memq (if (eq appearance 'light)
+                                    +light-theme +dark-theme)
+                                custom-enabled-themes))
+                 (message "[theme] Skipping already active appearance: %s" appearance)
+               (+apply-theme appearance)))
+           theme-type)))
+
   (+apply-theme +theme-type)
-  (add-hook 'ns-system-appearance-change-functions #'+apply-theme))
+  (remove-hook 'ns-system-appearance-change-functions #'+apply-theme)
+  (add-hook 'ns-system-appearance-change-functions #'+schedule-system-theme))
 
 (use-package doom-modeline
   ;; :hook (after-init . doom-modeline-mode)
