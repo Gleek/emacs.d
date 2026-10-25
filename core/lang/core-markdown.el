@@ -1,3 +1,4 @@
+;;; -*- lexical-binding: nil; -*-
 (use-package markdown-mode
   :mode ("/README\\(?:\\.md\\)?\\'" . gfm-mode)
   :bind

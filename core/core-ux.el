@@ -1,3 +1,4 @@
+;;; -*- lexical-binding: nil; -*-
 (defun goto-line-with-feedback ()
   "Show line numbers temporarily, while prompting for the line number input"
   (interactive)

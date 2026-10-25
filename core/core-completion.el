@@ -1,3 +1,4 @@
+;;; -*- lexical-binding: nil; -*-
 (use-package vertico
   :demand t
   :bind (("C-c v" . vertico-repeat)

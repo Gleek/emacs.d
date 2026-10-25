@@ -1,3 +1,4 @@
+;;; -*- lexical-binding: nil; -*-
 (use-package shell-pop
   :ensure t
   :bind (

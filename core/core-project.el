@@ -1,3 +1,4 @@
+;;; -*- lexical-binding: nil; -*-
 (defun delete-file-and-buffer ()
   "Kill the current buffer and deletes the file it is visiting."
   (interactive)

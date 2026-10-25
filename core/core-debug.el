@@ -1,4 +1,4 @@
-;;; core-debug -- Debugger packages and config
+;;; core-debug -- Debugger packages and config -*- lexical-binding: nil; -*-
 ;;; Code:
 
 (use-package dap-mode

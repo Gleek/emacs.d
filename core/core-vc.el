@@ -1,3 +1,4 @@
+;;; -*- lexical-binding: nil; -*-
 (use-package magit
   :commands (magit-status magit-dispatch)
   :bind (("C-x m" . magit-status)

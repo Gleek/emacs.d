@@ -1,4 +1,4 @@
-;;; init.el -- Emacs configuration entry point.
+;;; init.el -- Emacs configuration entry point. -*- lexical-binding: nil; -*-
 ;;; Commentary:
 ;; This file stiches all the configuration at one single place.
 

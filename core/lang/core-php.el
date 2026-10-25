@@ -1,3 +1,4 @@
+;;; -*- lexical-binding: nil; -*-
 (setq lsp-intelephense-files-max-size 2500000)
 (setq lsp-intelephense-licence-key (secret-get intelephense-key))
 (setq lsp-intelephense-format-braces "k&r")

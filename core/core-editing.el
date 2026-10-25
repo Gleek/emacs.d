@@ -1,3 +1,4 @@
+;;; -*- lexical-binding: nil; -*-
 (defun smart-kill-whole-line (&optional arg)
   "A simple wrapper around `kill-whole-line' that respects indentation."
   (interactive "P")

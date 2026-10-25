@@ -1,4 +1,4 @@
-;;;###autoload
+;;;###autoload -*- lexical-binding: nil; -*-
 
 (defun byte-compile-init-dir ()
   "Byte-compile all your dotfiles."

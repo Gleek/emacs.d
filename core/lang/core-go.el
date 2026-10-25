@@ -1,4 +1,4 @@
-;;  go install golang.org/x/tools/gopls@latest
+;;  go install golang.org/x/tools/gopls@latest -*- lexical-binding: nil; -*-
 ;;  go install github.com/fatih/gomodifytags@latest
 ;;  go install github.com/go-delve/delve/cmd/dlv@latest
 ;;  go install github.com/rogpeppe/godef@latest

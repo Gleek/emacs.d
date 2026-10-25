@@ -1,3 +1,4 @@
+;;; -*- lexical-binding: nil; -*-
 (defun +pdf-suppress-large-files-prompt-a(fn size op-type filename &optional offer-raw)
   (unless (string-match-p "\\.pdf\\'" filename)
     (funcall fn size op-type filename offer-raw)))

@@ -1,3 +1,4 @@
+;;; -*- lexical-binding: nil; -*-
 (use-package spell-fu
   :if (executable-find "aspell")
   :hook (text-mode . spell-fu-mode)

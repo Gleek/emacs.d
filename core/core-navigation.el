@@ -1,3 +1,4 @@
+;;; -*- lexical-binding: nil; -*-
 (defun beginning-of-line-or-indentation ()
   "Move to beginning of line, or indentation."
   (interactive)

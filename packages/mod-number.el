@@ -1,3 +1,4 @@
+;;; -*- lexical-binding: nil; -*-
 (defun incs (s &optional num)
   (let* ((inc (or num 1))
          (new-number (number-to-string (+ inc (string-to-number s))))

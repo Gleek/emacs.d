@@ -1,3 +1,4 @@
+;;; -*- lexical-binding: nil; -*-
 (use-package protobuf-mode
   :bind (:map protobuf-mode-map
               ("C-c C-d" . nil)

@@ -1,3 +1,4 @@
+;;; -*- lexical-binding: nil; -*-
 (use-package dired
   :ensure nil
   :commands (dired dired-jump)

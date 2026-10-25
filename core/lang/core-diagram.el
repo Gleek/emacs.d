@@ -1,4 +1,4 @@
-;; Courtesy: Doom emacs
+;; Courtesy: Doom emacs -*- lexical-binding: nil; -*-
 (defun +plantuml-org-babel-execute:plantuml-a (body params)
   "Execute a block of plantuml code with org-babel.
 This function is called by `org-babel-execute-src-block'."
