@@ -77,7 +77,12 @@ case $PWD/ in
 esac
 
 ARCHIVE=$(mktemp /tmp/emacs-android-sync.XXXXXX.tar.gz)
-trap 'rm -f "$ARCHIVE"' EXIT
+REMOTE_ARCHIVE=/data/local/tmp/emacs-config-sync.tar.gz
+cleanup() {
+  rm -f "$ARCHIVE"
+  adb -s "$DEVICE" shell "rm -f $REMOTE_ARCHIVE" >/dev/null || true
+}
+trap cleanup EXIT
 
 CONFIG_ITEMS=(
   init.el
@@ -99,9 +104,9 @@ COPYFILE_DISABLE=1 tar -C "$CONFIG_DIR" -czf "$ARCHIVE" \
   --exclude='*.eln' \
   --exclude='core/core-secrets.el' \
   "${CONFIG_ITEMS[@]}"
-adb -s "$DEVICE" push "$ARCHIVE" /data/local/tmp/emacs-config-sync.tar.gz >/dev/null
+adb -s "$DEVICE" push "$ARCHIVE" "$REMOTE_ARCHIVE" >/dev/null
 adb -s "$DEVICE" shell \
-  'run-as org.gnu.emacs tar -xzf /data/local/tmp/emacs-config-sync.tar.gz -C files/.emacs.d'
+  "run-as org.gnu.emacs tar -xzf $REMOTE_ARCHIVE -C files/.emacs.d"
 # Config source must win over bytecode left by an earlier Android build.
 adb -s "$DEVICE" shell \
   'run-as org.gnu.emacs find files/.emacs.d/core files/.emacs.d/packages -type f \( -name "*.elc" -o -name "*.eln" \) -delete' \
@@ -131,9 +136,9 @@ for PACKAGE in ${PACKAGES[@]+"${PACKAGES[@]}"}; do
     --exclude='*.elc' \
     --exclude='*.eln' \
     .
-  adb -s "$DEVICE" push "$ARCHIVE" "/data/local/tmp/emacs-$PACKAGE-sync.tar.gz" >/dev/null
+  adb -s "$DEVICE" push "$ARCHIVE" "$REMOTE_ARCHIVE" >/dev/null
   adb -s "$DEVICE" shell \
-    "run-as org.gnu.emacs tar -xzf /data/local/tmp/emacs-$PACKAGE-sync.tar.gz -C files/.emacs.d/elpaca/sources/$PACKAGE"
+    "run-as org.gnu.emacs tar -xzf $REMOTE_ARCHIVE -C files/.emacs.d/elpaca/sources/$PACKAGE"
   # Android build directories link to their source trees. Remove stale bytecode
   # so the synchronized Lisp is used immediately on the next start.
   adb -s "$DEVICE" shell \
