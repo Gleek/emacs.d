@@ -70,7 +70,9 @@
     (unwind-protect
         (progn
           (with-temp-file temp-file
-            (prin1 mx-metrics-table (current-buffer)))
+            (let ((print-length nil)
+                  (print-level nil))
+              (prin1 mx-metrics-table (current-buffer))))
           (rename-file temp-file mx-metrics-file t))
       (when (file-exists-p temp-file)
         (delete-file temp-file)))))
