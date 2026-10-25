@@ -289,6 +289,14 @@ Looks for CONVENTIONS.md, then CLAUDE.md, then AGENTS.md at the project root."
   :config
   (claude-code-ide-emacs-tools-setup))
 
+(use-package beads
+  :ensure (:fetcher github :repo "Gleek/beads.el")
+  :bind ("C-c q l" . beads)
+  :init
+  (setq beads-autoupdate-enable nil
+        beads-autoupdate-interval nil
+        beads-list-id-column-max-width 30))
+
 
 (use-package agent-shell
   :commands (agent-shell-anthropic-start-claude-code agent-shell-openai-start-codex)
@@ -300,7 +308,9 @@ Looks for CONVENTIONS.md, then CLAUDE.md, then AGENTS.md at the project root."
   ;; (+popup-rule "^Codex agent" :regexp t :align right :size 0.4 :select t :escape nil)
   ;; (+popup-rule "^Claude agent" :regexp t :align right :size 0.4 :select t :escape nil)
   (setq agent-shell-session-restore-verbosity 'full)
-  (setq agent-shell-session-strategy 'prompt)
+  (setq agent-shell-session-strategy 'new)
+  (setq agent-shell-busy-submit-default-function #'agent-shell-busy-submit-steer
+        agent-shell-busy-submit-override-function #'agent-shell-busy-submit-queue)
 
   (defun +agent-shell-open-link-externally (original url)
     "Open local URL externally with a prefix argument, otherwise call ORIGINAL.
@@ -398,7 +408,9 @@ For example, C-u RET on an HTML link opens it in the default browser."
 (use-package agent-shell-codex
   :ensure nil
   :after agent-shell
-  :demand t)
+  :demand t
+  :custom
+  (agent-shell-codex-show-usage-indicator t))
 
 (use-package agent-shell-tool-group
   :disabled t
@@ -457,7 +469,11 @@ For example, C-u RET on an HTML link opens it in the default browser."
   :ensure (:host github :repo "Gleek/agent-shell-consult")
   :bind (("C-c q b" . agent-shell-consult)
          (:map agent-shell-mode-map
-               ("C-z b" . agent-shell-consult))))
+               ("C-z b" . agent-shell-consult)))
+  :config
+  (setq agent-shell-consult-session-agents
+        '(agent-shell-openai-make-codex-config
+          agent-shell-anthropic-make-claude-code-config)))
 
 (use-package agent-recall
   :ensure (:fetcher github :repo "Gleek/agent-recall")
