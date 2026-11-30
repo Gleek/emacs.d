@@ -1,3 +1,5 @@
+;;; web-search.el --- Web search commands -*- lexical-binding: nil; -*-
+
 (defvar default-browser "default")
 (defun +browse-url(url)
   (if (and (string= default-browser "xwidget")
@@ -58,3 +60,5 @@
 (defun stackoverflow()
   (interactive)
   (search-using-provider 'stackoverflow))
+
+(provide 'web-search)

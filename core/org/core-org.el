@@ -15,10 +15,10 @@
       "/storage/emulated/0/Org files/"
     "~/Dropbox/org-files/"))
 (use-package org)
-(use-package "org/core-org-tools.el" :demand t :ensure nil)
-(use-package "org/core-org-ui.el" :demand t :ensure nil)
-(use-package "org/core-gtd.el" :demand t :ensure nil)
-(use-package "org/core-org-notes.el" :demand t :ensure nil)
+(use-package core-org-tools :demand t :ensure nil)
+(use-package core-org-ui :demand t :ensure nil)
+(use-package core-gtd :demand t :ensure nil)
+(use-package core-org-notes :demand t :ensure nil)
 
 (provide 'core-org)
 ;;; core-org.el ends here

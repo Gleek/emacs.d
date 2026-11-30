@@ -216,7 +216,7 @@
 
       Example protocol string:
       org-protocol://org-id?id=abcd"
-    (when-let ((id (plist-get info :id)))
+    (when-let* ((id (plist-get info :id)))
       (org-id-goto id))
     nil))
 
@@ -728,8 +728,7 @@ Does not skip items without a parent."
   (defun +org-wild-notifier-play-sound (&rest _)
     (play-sound-file (concat RES-DIR "calendar-notification.wav")))
   (advice-add 'org-wild-notifier--notify :after
-              #'+org-wild-notifier-play-sound)
-  (org-wild-notifier-mode t))
+              #'+org-wild-notifier-play-sound))
 
 
 (use-package org-upcoming-modeline

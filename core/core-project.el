@@ -249,7 +249,7 @@ With prefix ARG, copy the absolute file name instead."
   :init
   (setq uniquify-buffer-name-style 'forward)
   (setq uniquify-separator "/")
-  (setq uniquify-after-kill-buffer-p t)
+  (setq uniquify-after-kill-buffer-flag t)
   (setq uniquify-ignore-buffers-re "^\\*"))
 
 (defun copy-current-line-position-to-clipboard ()

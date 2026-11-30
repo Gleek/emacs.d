@@ -545,7 +545,7 @@ Including indent-buffer, which should not be called automatically on save."
   ;; Use hungry delete everywhere
   :bind ("C-<backspace>" . c-hungry-delete-backwards))
 
-(use-package "mod-number" :ensure nil
+(use-package mod-number :ensure nil
   :bind (("C-S-<up>" . change-number-at-point)
          ("C-S-<down>" . subtract-number-at-point)))
 

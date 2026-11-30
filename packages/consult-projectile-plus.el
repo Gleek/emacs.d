@@ -86,7 +86,7 @@
 (defun consult-projectile-plus-init()
   (consult-projectile-init-defuns)
   (consult-projectile-plus-bind-actions)
-  (if-let ((hooks (assq :always embark-around-action-hooks)))
+  (if-let* ((hooks (assq :always embark-around-action-hooks)))
       (cl-pushnew #'consult-projectile-embark-with-project-directory (cdr hooks))
     (push '(:always consult-projectile-embark-with-project-directory)
           embark-around-action-hooks))

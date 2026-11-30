@@ -135,7 +135,7 @@ time is displayed."
   (cl-call-next-method this)
   (let (gc-args)
     (dolist (prop '(:width :height))
-      (when-let (value (plist-get args prop))
+      (when-let* ((value (plist-get args prop)))
         (setf gc-args (plist-put gc-args prop value))))
     (setf (drawable this) (epaint-drawable-create 640 480)
           (foreground this) (apply #'make-epaint-gc (cl-list* :color t gc-args))
@@ -177,7 +177,7 @@ time is displayed."
 
 (cl-defmethod epaint-undo ((this epaint-canvas-class) &optional redo)
   (with-slots (drawable image history) this
-    (when-let (bitmap (epaint-history-undo-current history redo))
+    (when-let* ((bitmap (epaint-history-undo-current history redo)))
       (setf (epaint--bitmap drawable)
             (epaint-image-set-bitmap image (copy-sequence bitmap))))
     (set-buffer-modified-p (not (epaint-history-checkpoint-p history)))))
@@ -258,7 +258,7 @@ time is displayed."
   (message (concat prefix " file done. [%s]") filename))
 
 (cl-defmethod epaint-read-file ((this epaint-canvas-class) filename)
-  (if-let (codec (epaint-plug-in-codec-get "read" filename))
+  (if-let* ((codec (epaint-plug-in-codec-get "read" filename)))
       (cl-multiple-value-bind (read-func filename) codec
         (let ((inhibit-read-only t))
           (erase-buffer)
@@ -272,7 +272,7 @@ time is displayed."
 (cl-defmethod epaint-write-file ((this epaint-canvas-class) filename &optional ext)
   (when (eq epaint-internal-format 'xbm)
     (setf ext "xbm"))
-  (if-let (codec (epaint-plug-in-codec-get "write" filename ext))
+  (if-let* ((codec (epaint-plug-in-codec-get "write" filename ext)))
       (cl-multiple-value-bind (write-func filename) codec
         (with-temp-file filename
           (funcall write-func filename (drawable this)))
@@ -282,7 +282,7 @@ time is displayed."
 (cl-defmethod epaint-write-back ((this epaint-canvas-class) filename &optional ext)
   (when (eq epaint-internal-format 'xbm)
     (setf ext "xbm"))
-  (when-let (codec (epaint-plug-in-codec-get "write" filename ext))
+  (when-let* ((codec (epaint-plug-in-codec-get "write" filename ext)))
     (cl-multiple-value-bind (write-func filename) codec
       (let ((inhibit-read-only t))
         (erase-buffer)

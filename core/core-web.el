@@ -60,7 +60,7 @@ To be used by `eww-after-render-hook'."
     nil))
 
 
-(use-package "web-search" :ensure nil
+(use-package web-search :ensure nil
   :commands (+browse-url)
   :bind (("C-c s w" . duck)
          ("C-c s l" . lucky)

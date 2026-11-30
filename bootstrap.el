@@ -46,24 +46,6 @@
   (require 'use-package))
 (require 'bind-key)
 
-;; Emacs 31 rejects string package names during eager macro expansion.  Keep
-;; the existing path-style declarations portable without changing desktop.
-(when IS-ANDROID
-  (add-to-list 'load-path (expand-file-name "core/lang/" user-emacs-directory))
-  (add-to-list 'load-path (expand-file-name "core/org/" user-emacs-directory))
-  (defvar +android-use-package-function (cdr (symbol-function 'use-package)))
-  (defun +android-use-package (name &rest args)
-    (if (and (stringp name) (string-match-p "/" name))
-        (apply +android-use-package-function
-               (intern (file-name-base name))
-               :no-require t
-               :init `(load ,name nil nil)
-               args)
-      (apply +android-use-package-function
-             (if (stringp name) (intern name) name)
-             args)))
-  (defalias 'use-package (cons 'macro #'+android-use-package)))
-
 (setq use-package-always-ensure t)
 (setq use-package-always-defer t)
 ;; (use-package diminish)
@@ -151,7 +133,8 @@
 (setq custom-file (concat CACHE-DIR "custom.el"))
 ;; (load custom-file)
 (add-to-list 'load-path (expand-file-name "packages/" user-emacs-directory))
-(add-to-list 'load-path (expand-file-name "core/" user-emacs-directory))
+(dolist (dir '("core/" "core/lang/" "core/org/"))
+  (add-to-list 'load-path (expand-file-name dir user-emacs-directory)))
 
 
 (when IS-MAC

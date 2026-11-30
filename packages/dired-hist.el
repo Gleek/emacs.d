@@ -64,8 +64,8 @@
   "Go backward in the visited Dired buffer history."
   (interactive)
   (dired-hist--update)
-  (when-let ((_ (cdr-safe dired-hist-stack))
-             (elm (pop dired-hist-stack)))
+  (when-let* ((_ (cdr-safe dired-hist-stack))
+              (elm (pop dired-hist-stack)))
     (unless (dired-hist--match dired-hist-forward-stack)
       (push elm dired-hist-forward-stack))
     (dired-hist--visit (car dired-hist-stack))))

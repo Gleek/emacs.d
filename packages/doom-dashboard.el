@@ -256,7 +256,7 @@ whose dimensions may not be fully initialized by the time this is run."
   (let (buffer-list-update-hook
         window-configuration-change-hook
         window-size-change-functions)
-    (when-let (windows (get-buffer-window-list (doom-fallback-buffer) nil t))
+    (when-let* ((windows (get-buffer-window-list (doom-fallback-buffer) nil t)))
       (dolist (win windows)
         (set-window-start win 0)
         (set-window-fringes win 0 0)
@@ -464,7 +464,7 @@ If RETURN-P, return the message as a string instead of displaying it."
                                (propertize (symbol-name action) 'face 'doom-dashboard-menu-desc)))
                       (format "%-37s" (buffer-string)))
                     ;; Lookup command keys dynamically
-                    (or (when-let (key (where-is-internal action nil t))
+                    (or (when-let* ((key (where-is-internal action nil t)))
                           (with-temp-buffer
                             (save-excursion (insert (key-description key)))
                             (while (re-search-forward "<\\([^>]+\\)>" nil t)

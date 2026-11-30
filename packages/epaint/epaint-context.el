@@ -123,7 +123,7 @@
   gc)
 
 (defun epaint-gc-change-shape (gc shape-symbol)
-  (when-let (draw-function (assq shape-symbol epaint-draw-function-table))
+  (when-let* ((draw-function (assq shape-symbol epaint-draw-function-table)))
     (setf (epaint-gc-shape gc) shape-symbol
           (epaint-gc-draw-func gc) (nth 1 draw-function)
           (epaint-gc-restore-p gc) (not (null (nth 2 draw-function)))

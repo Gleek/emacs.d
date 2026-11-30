@@ -80,3 +80,4 @@ This function is called by `org-babel-execute-src-block'."
   (setq graphviz-dot-indent-width 4))
 
 (provide 'core-plantuml)
+(provide 'core-diagram)

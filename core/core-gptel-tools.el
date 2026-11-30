@@ -34,7 +34,7 @@
   "Create an xref formatter that will send results to CALLBACK.
 Returns a function suitable for use as `xref-show-xrefs-function'."
   (lambda (fetcher _alist)
-    (when-let ((xrefs (funcall fetcher)))
+    (when-let* ((xrefs (funcall fetcher)))
       (funcall callback
                (mapconcat
                 (lambda (xref)
@@ -688,7 +688,7 @@ Searching is done in this order:
 (defun gptel-tool--copy-buffer-for-edit (buffer)
   "Create a temp buffer with same content and mode as BUFFER.
 Assumes BUFFER is valid."
-  (when-let ((existing (get-buffer "*edit-file*")))
+  (when-let* ((existing (get-buffer "*edit-file*")))
     (kill-buffer existing))
   (with-current-buffer (get-buffer-create "*edit-file*")
     (let ((inhibit-read-only t))

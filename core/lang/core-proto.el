@@ -93,3 +93,5 @@ then to the projectile project root."
 
 (use-package flycheck-buf
   :ensure (:host github :repo "gleek/flycheck-buf"))
+
+(provide 'core-proto)

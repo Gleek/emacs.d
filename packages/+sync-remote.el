@@ -43,7 +43,7 @@
          (listen-command (mapconcat 'identity
                                     `(,+sync-fswatch-exec ,listen-excludes ,local-path) " "))
          (final-command (format "%s; %s | while read f; do %s;done" sync-command listen-command sync-command)))
-    (detached-start-session final-command t)))
+    (detached-shell-command final-command t)))
 
 
 (provide '+sync-remote)

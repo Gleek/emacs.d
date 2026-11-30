@@ -99,8 +99,8 @@
                 "\\|\\.\\(?:elc\\|o\\|pyo\\|swp\\|class\\)\\'"))
   (setq dired-clean-confirm-killing-deleted-buffers nil)
   ;; Courtesy : Doom
-  (when-let (cmd (cond (IS-MAC "open")
-                       (IS-LINUX "xdg-open")))
+  (when-let* ((cmd (cond (IS-MAC "open")
+                         (IS-LINUX "xdg-open"))))
     (setq dired-guess-shell-alist-user
           `(("\\.\\(?:docx\\|pdf\\|djvu\\|eps\\)\\'" ,cmd)
             ("\\.\\(?:jpe?g\\|png\\|gif\\|xpm\\)\\'" ,cmd)

@@ -1,7 +1,7 @@
 ;;; agent-recall-consult.el --- Rich consult backend for agent-recall -*- lexical-binding: t; -*-
 
 ;; Author: Umar Ahmad
-;; Package-Requires: ((emacs "29.1") (agent-recall "0.5.0") (consult "2.0"))
+;; Package-Requires: ((emacs "29.1") (agent-recall "0.6.0") (consult "2.0"))
 ;; Keywords: tools, convenience, ai
 
 ;;; Commentary:
@@ -105,8 +105,8 @@ is nil, a leading dot indicates whether the session is resumable."
 Each candidate is `[project] [N] DATE-TIME first-matched-line'."
   (let* ((dirs (agent-recall--index-dirs))
          (consult-ripgrep-args
-          (concat consult-ripgrep-args
-                  " --glob " agent-recall-file-pattern))
+          (append (ensure-list consult-ripgrep-args)
+                  (list (agent-recall--file-patterns-as-globs))))
          (builder (consult--ripgrep-make-builder dirs))
          (built (funcall builder input)))
     (when built

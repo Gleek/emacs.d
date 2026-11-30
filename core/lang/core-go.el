@@ -127,7 +127,10 @@ Call with prefix arg to create a new buffer with the interface definition."
   (add-hook 'go-ts-mode-hook (lambda() (setq-local format-all-formatters '(("Go" goimports)))))
   ;; (add-hook 'go-ts-mode-hook (lambda() (require 'dap-dlv-go)))
   (add-hook 'before-save-hook '+gofmt-before-save)
-  (setq-default go-ts-mode-indent-offset tab-width))
+  (set-default (if (boundp 'go-ts-indent-offset)
+                   'go-ts-indent-offset
+                 'go-ts-mode-indent-offset)
+               tab-width))
 
 
 ;; git clone https://github.com/cweill/gotests

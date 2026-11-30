@@ -117,7 +117,7 @@ Looks for CONVENTIONS.md, then CLAUDE.md, then AGENTS.md at the project root."
     (let* ((base "You are a large language model living in Emacs and a helpful assistant. Respond concisely.")
            (conventions (when (fboundp 'gptel-project-conventions)
                           (gptel-project-conventions)))
-           (root (when-let ((proj (project-current nil)))
+           (root (when-let* ((proj (project-current nil)))
                    (project-root proj))))
       (string-join
        (delq nil

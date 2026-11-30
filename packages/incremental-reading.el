@@ -255,7 +255,7 @@ send them to Anki through http to the anki-connect addon."
          (tags (car (org-element-property :attr_tags anki-block))))
     (if-let*
         ((current-file
-          (when-let ((f (buffer-file-name)))
+          (when-let* ((f (buffer-file-name)))
             (abbreviate-file-name f)))
          (field-name
           (cond

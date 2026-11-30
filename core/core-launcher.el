@@ -162,7 +162,7 @@ Primarily used in the +launch-default-launcher to change the min-value for all t
           seen-sources
           ungrouped)
       (dolist (candidate candidates)
-        (if-let ((source (get-text-property 0 :source candidate)))
+        (if-let* ((source (get-text-property 0 :source candidate)))
             (progn
               (cl-pushnew source seen-sources :test #'equal)
               (push candidate (gethash source groups)))
@@ -323,7 +323,7 @@ The optional `ai ' prefix is removed, but is no longer required."
 
   (defun consult-omni--agent-fetch-results (input &rest _args)
     "Offer a fresh agent-shell for INPUT."
-    (when-let ((prompt (consult-omni--agent-prompt input)))
+    (when-let* ((prompt (consult-omni--agent-prompt input)))
       (let ((candidate
              (propertize (format "Ask agent: %s" prompt)
                          :source "Agent"
@@ -449,7 +449,7 @@ tool requires text after its command; omit it for no-argument tools.")
 
   (defun consult-omni--developer-annotate (candidate)
     "Annotate developer command CANDIDATE with its usage."
-    (when-let ((annotation (get-text-property 0 :annotation candidate)))
+    (when-let* ((annotation (get-text-property 0 :annotation candidate)))
       (concat "  " (propertize annotation 'face 'completions-annotations))))
 
   (defun consult-omni--browser-tabs-query (input)
@@ -478,7 +478,7 @@ tool requires text after its command; omit it for no-argument tools.")
 
   (defun consult-omni--browser-tabs-fetch-results (input &rest _args)
     "Return open Chrome tabs matching INPUT's `tab ' query."
-    (when-let ((query (consult-omni--browser-tabs-query input)))
+    (when-let* ((query (consult-omni--browser-tabs-query input)))
       (let ((case-fold-search t))
         (delq
          nil
@@ -519,7 +519,7 @@ property.  Without it, Org actions run in the launcher minibuffer."
        (if (not (stringp candidate))
            candidate
          (let ((copy (copy-sequence candidate)))
-           (when-let ((marker (get-text-property 0 :marker copy)))
+           (when-let* ((marker (get-text-property 0 :marker copy)))
              (add-text-properties 0 (length copy)
                                   `(org-marker ,marker) copy))
            copy)))
@@ -532,7 +532,7 @@ property.  Without it, Org actions run in the launcher minibuffer."
                               :require-match t
                               :face 'consult-omni-engine-title-face
                               :request (lambda (input &rest _)
-                                         (when-let ((command (qalc-command input)))
+                                         (when-let* ((command (qalc-command input)))
                                            (cons command
                                                  (cdr
                                                   (consult--default-regexp-compiler

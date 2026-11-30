@@ -550,7 +550,7 @@ To actually enable this, evaluate `+bongo-remove-headers'."
         (cdr (assoc (completing-read "Pick a TOTP> " candidates) candidates)))))
     (let ((code (totp (funcall (plist-get auth :secret)))))
       (message "Your TOTP for '%s' is: %s (sent to kill ring)"
-               (propertize (plist-get auth :host) 'face font-lock-keyword-face)
+               (propertize (plist-get auth :host) 'face 'font-lock-keyword-face)
                (propertize code 'face 'font-lock-string-face))
       (kill-new code)
       code)))

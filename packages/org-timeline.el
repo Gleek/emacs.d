@@ -380,7 +380,7 @@ Return new copy of STRING."
                                                                  " "
                                                                  slotline)
                                                          'org-timeline-line-day line-day))
-                                           (if-let ((last-day (get-text-property (point) 'org-timeline-line-day)))
+                                           (if-let* ((last-day (get-text-property (point) 'org-timeline-line-day)))
                                                (number-sequence (+ 1 last-day))
                                              (list day))
                                            "\n"))))
