@@ -199,7 +199,20 @@
               (setq confirm-kill-processes nil))))
 
 (use-package ghostel
-  :bind (("C-c p x" . ghostel-project))
+  :bind (("C-c p x" . +ghostel-project))
+  :init
+  (defun +ghostel-project (&optional arg)
+    "Open Ghostel at the project root or fall back to `default-directory'."
+    (interactive "P")
+    (require 'ghostel)
+    (let* ((project (project-current))
+           (root (when project (project-root project))))
+      (if (and root (or (file-remote-p root)
+                        (not (file-equal-p root "~/"))))
+          (ghostel-project arg)
+        (let ((ghostel-buffer-name
+               (format "*ghostel: %s*" (abbreviate-file-name default-directory))))
+          (ghostel arg)))))
   :config
   (+popup-rule "^\\*.*ghostel" :regexp t :align below :size 0.40 :select t :popup t :escape nil))
 
