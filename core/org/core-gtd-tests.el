@@ -47,5 +47,48 @@
     (should (string-match-p "Month notes\n\\*\\*\\* Week" (buffer-string)))
     (should (string-match-p "Goal notes\n\\*\\*\\*\\*\\* Nested goal\n\\*\\*\\*\\* summary\n\\*\\*\\*\\* \\[" (buffer-string)))))
 
+(ert-deftest agenda-filter-modes-cycle ()
+  (let ((+agenda-filter-mode 'default)
+        (redraws 0))
+    (cl-letf (((symbol-function 'org-agenda-redo-all)
+               (lambda () (cl-incf redraws))))
+      (dolist (expected '(no-work-hours all default))
+        (+agenda-toggle-skips)
+        (should (eq +agenda-filter-mode expected)))
+      (should (= redraws 3)))))
+
+(ert-deftest agenda-work-mode-bypasses-only-work-hours ()
+  (cl-letf (((symbol-function 'decode-time)
+             (lambda (&rest _) '(0 0 12 16 11 2026 1 nil nil))))
+    (dolist (entry '("* TODO Errand :errand:"
+                     "* TODO Business :business:"
+                     "* TODO Scheduled :work:\nSCHEDULED: <2099-01-01 Thu>"
+                     "* TODO Future :work:\n<2099-01-01 Thu 10:00>"
+                     "* BLOCKED Parent\n** TODO Child"))
+      (with-temp-buffer
+        (org-mode)
+        (insert entry "\n")
+        (goto-char (point-max))
+        (re-search-backward "^\\*+ TODO")
+        (let ((+agenda-filter-mode 'default))
+          (should (save-excursion (+agenda-skip))))
+        (let ((+agenda-filter-mode 'no-work-hours))
+          (if (string-match-p ":\\(errand\\|business\\):" entry)
+              (should-not (save-excursion (+agenda-skip)))
+            (should (save-excursion (+agenda-skip)))))
+        (let ((+agenda-filter-mode 'all))
+          (should-not (+agenda-skip)))))))
+
+(ert-deftest agenda-work-mode-preserves-day-filters ()
+  (dolist (entry '("* TODO Work :work:" "* DONE Work :work:" "* TODO Personal"))
+    (with-temp-buffer
+      (org-mode)
+      (insert entry "\n<2099-01-01 Thu 10:00>\n")
+      (goto-char (point-min))
+      (dolist (+agenda-filter-mode '(default no-work-hours))
+        (should (+agenda-day-skip)))
+      (let ((+agenda-filter-mode 'all))
+        (should-not (+agenda-day-skip))))))
+
 (provide 'core-gtd-tests)
 ;;; core-gtd-tests.el ends here

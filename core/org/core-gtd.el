@@ -576,11 +576,13 @@ Does not skip items without a parent."
 
 
   (defun +agenda-skip-errands-worktime()
+    "Skip errands and business tasks during work hours, except priority A."
     (let ((tags (org-get-tags)))
       (when (and (or (member "errand" tags) (member "business" tags))
+                 (not (equal (org-entry-get nil "PRIORITY") "A"))
                  (let ((current-time (decode-time (current-time))))
                    (and (<= 1 (nth 6 current-time) 5) ; Monday to Friday
-                        (<= 10 (nth 2 current-time) 16)))) ; 11 AM to 5 PM
+                        (<= 10 (nth 2 current-time) 17)))) ; 11 AM to 6 PM
         (save-excursion (or (outline-next-heading) (point-max))))))
 
   (defun +org-entry-has-timed-timestamp-p ()
@@ -600,7 +602,7 @@ Does not skip items without a parent."
 
   (defun +agenda-day-skip ()
     "Skip day-agenda entries unless agenda skips are disabled."
-    (unless +agenda-disable-skips
+    (unless (eq +agenda-filter-mode 'all)
       (save-excursion
         (org-back-to-heading t)
         (when (or (org-entry-is-done-p)
@@ -629,23 +631,34 @@ Does not skip items without a parent."
           (goto-char end)
           (point)))))
 
-  (defvar +agenda-disable-skips nil
-    "Lot of tasks are skipped from agenda to give a clearer view `+agenda-skip'. But this variable can be toggled to show all")
-  (defun +agenda-toggle-skips()
-    (interactive)
-    (setq +agenda-disable-skips (not +agenda-disable-skips))
-    (org-agenda-redo-all))
+  (defvar +agenda-filter-mode 'default
+    "Agenda filters: `default', `no-work-hours', or `all'.")
 
-  (defun +agenda-skip()
+  (defun +agenda-toggle-skips ()
+    "Cycle through default filters, no work-hours filter, and all entries."
+    (interactive)
+    (setq +agenda-filter-mode
+          (pcase +agenda-filter-mode
+            ('default 'no-work-hours)
+            ('no-work-hours 'all)
+            (_ 'default)))
+    (org-agenda-redo-all)
+    (message "Agenda: %s"
+             (pcase +agenda-filter-mode
+               ('default "default filters")
+               ('no-work-hours "default filters, work-hours filter removed")
+               ('all "all entries"))))
+
+  (defun +agenda-skip ()
     "Collect all skip functions and return the point to skip to."
-    (if +agenda-disable-skips
-        nil
+    (unless (eq +agenda-filter-mode 'all)
       (or
        (+agenda-skip-projects)
        (+agenda-skip-if-parent-blocked)
        (org-agenda-skip-entry-if 'scheduled 'deadline)
-       (+org-agenda-skip-if-timestamp-today-or-future) ; All entries that have timestamps passed should show up in the agenda.
-       (+agenda-skip-errands-worktime))))
+       (+org-agenda-skip-if-timestamp-today-or-future)
+       (unless (eq +agenda-filter-mode 'no-work-hours)
+         (+agenda-skip-errands-worktime)))))
 
 
 
@@ -691,7 +704,7 @@ Does not skip items without a parent."
                    (org-agenda-cmp-user-defined #'org-random-cmp)
                    (org-agenda-files '(,(concat +agenda-directory "someday.org")))
                    (org-agenda-sorting-strategy '(user-defined-up))
-                   (org-agenda-max-entries (if +agenda-disable-skips nil 10))))
+                   (org-agenda-max-entries (if (eq +agenda-filter-mode 'all) nil 10))))
             nil))))
 
 
