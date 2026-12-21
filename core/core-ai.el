@@ -313,12 +313,19 @@ Looks for CONVENTIONS.md, then CLAUDE.md, then AGENTS.md at the project root."
         agent-shell-busy-submit-override-function #'agent-shell-busy-submit-queue)
 
   (defun +agent-shell-open-link-externally (original url)
-    "Open local URL externally with a prefix argument, otherwise call ORIGINAL.
-For example, C-u RET on an HTML link opens it in the default browser."
-    (if-let* ((_ current-prefix-arg)
-              (parsed (agent-shell-markdown--parse-local-link url)))
-        (agent-shell-markdown--open-externally (map-elt parsed :file))
-      (funcall original url)))
+    "Open local HTML URL in the browser, or visit it with a prefix argument.
+For other local files, a prefix argument opens them externally as before.
+Use ORIGINAL for normal Emacs link handling."
+    (let* ((parsed (agent-shell-markdown--parse-local-link url))
+           (file (map-elt parsed :file))
+           (html (and file (file-regular-p file)
+                      (member (downcase (or (file-name-extension file) ""))
+                              '("html" "htm")))))
+      (cond
+       ((and html (not current-prefix-arg)) (browse-url-of-file file))
+       ((and file current-prefix-arg (not html))
+        (agent-shell-markdown--open-externally file))
+       (t (funcall original url)))))
 
   (advice-add 'agent-shell-markdown--open-link :around
               #'+agent-shell-open-link-externally)
