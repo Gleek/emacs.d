@@ -33,7 +33,8 @@
 
 (use-package emacs :ensure nil
   :bind (("C-c C-e" . eval-and-replace)
-         ("C-c e" . eval-and-replace))
+         ("C-c e e" . eval-and-replace)
+         ("C-c e b" . eval-buffer))
   :config
   (add-hook 'emacs-lisp-mode-hook 'remove-elc-on-save))
 
