@@ -140,7 +140,7 @@ The PLIST syntax is Shackle's rule plist, plus local keys:
   (+popup-rule "^\\*CPU-Profiler-Report " :regexp t :align below :size 0.4 :escape nil)
   (+popup-rule "^\\*Memory-Profiler-Report " :regexp t :align below :size 0.4 :escape nil)
   (+popup-rule "^\\*Process List\\*" :regexp t :align below :size 0.25 :select t)
-  (+popup-rule "^\\*\\(?:Proced\\|timer-list\\|Process List\\|Abbrevs\\|Output\\|Occur\\|unsent mail\\)\\*" :regexp t :ignore t)
+  (+popup-rule "^\\*\\(?:Proced\\|timer-list\\|Abbrevs\\|Output\\|Occur\\|unsent mail\\)\\*" :regexp t :ignore t)
   (shackle-mode 1))
 
 (use-package popper
