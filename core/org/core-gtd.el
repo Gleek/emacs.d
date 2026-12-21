@@ -234,6 +234,7 @@
                ("o" . +agenda-toggle-skips)
                ("W" . +agenda-item-to-worklog)
                ("E" . +agenda-item-to-lifelog)
+               ("C" . +agenda-item-to-timegrid)
                ("r" . +org-agenda-process-inbox-item)
                ("P" . +org-process-inbox)
                ("R" . org-agenda-refile)
@@ -763,6 +764,16 @@ Does not skip items without a parent."
   (setq org-timeline-show-title-in-blocks t)
   (set-face-attribute 'org-timeline-block nil :inherit 'highlight :background nil))
 
+(defun +agenda-item-to-timegrid ()
+  "Quick-add the current agenda task to today's first available gap."
+  (interactive)
+  (require 'org-timegrid-org)
+  (let ((marker (or (org-get-at-bol 'org-hd-marker)
+                    (org-get-at-bol 'org-marker)
+                    (org-agenda-error))))
+    (org-timegrid-org-quick-add
+     (cons (org-with-point-at marker (org-get-heading t t t t)) marker))))
+
 (defun +org-timegrid-item-to-worklog (&optional file)
   "Push the selected time-grid block to FILE."
   (interactive)
@@ -773,34 +784,35 @@ Does not skip items without a parent."
   (interactive)
   (+org-timegrid-item-to-worklog "lifelog.org"))
 
+(defun +org-timegrid-entry-not-done-p (headline)
+  "Include HEADLINE in block completions unless it is completed."
+  (not (eq (org-element-property :todo-type headline) 'done)))
+
 (use-package org-timegrid
   :ensure (:fetcher github :repo "Gleek/org-timegrid")
   :commands (org-timegrid-week)
   :bind (("C-c a c" . org-timegrid-week)
          :map org-timegrid-mode-map
-         ("s" . org-save-all-org-buffers)
+         ("s" . org-timegrid-org-save)
          ("W" . +org-timegrid-item-to-worklog)
          ("L" . +org-timegrid-item-to-lifelog))
   :config
   (setq org-timegrid-org-capture-file
         (concat +agenda-directory "inbox.org")
-        org-timegrid-org-capture-template
-        '(:target file :template "* %{title}\n%{time-range}\n%?")
-        org-timegrid-org-auto-save nil
-        org-timegrid-start-hour 5
-        org-timegrid-range-alignment 'center
-        org-timegrid-org-show-repeaters t
-        org-timegrid-org-repeater-history t)
+        org-timegrid-org-entry-filter-function #'+org-timegrid-entry-not-done-p
+        org-timegrid-start-hour 0
+        org-timegrid-range-alignment 'center)
   (setq org-timegrid-org-tag-color-alist
         '(("work"          . indigo)
           ("business"      . lime)
           ("reading"       . green)
-          ("tooling"       . green)
+          ("tooling"       . orange)
           ("entertainment" . yellow)
+          ("timesink"      . brown)
           ("family"        . red)
           ("travel"        . "#808080")
           ("errand"        . cyan)))
-  (+popup-rule org-timegrid-buffer-name
+  (+popup-rule "*Org Time Grid*"
                :same t :select t :popper nil)
   (add-hook 'org-timegrid-org-after-create-hook
             #'add-property-with-date-captured))
@@ -810,7 +822,6 @@ Does not skip items without a parent."
   :after org-agenda
   :demand t
   :config
-  (setq org-timegrid-agenda-insert-after "To Refile")
   (setq org-timegrid-agenda-separator nil)
   (org-timegrid-agenda-mode 1))
 
