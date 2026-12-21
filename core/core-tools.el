@@ -322,9 +322,11 @@ Drag between any two opposite corners of the area to keep."
 
 
 (use-package alert
+  ;; Keep in-process AppleScript through native compilation until Alert #124 lands.
+  :ensure (:host github :repo "Gleek/alert")
   :init
   (defvar alert-default-style)
-  (setq alert-default-style (if IS-MAC 'notifier 'libnotify)))
+  (setq alert-default-style (if IS-MAC 'osx-notifier 'libnotify)))
 
 
 
