@@ -93,8 +93,33 @@ TIME is a string consisting of a number followed by 's', 'm', or 'h'. (e.g., 10s
     "Register the image scaling hook."
     (add-hook 'text-scale-mode-hook '+scale-image))
 
-  :hook (image-mode . scale-image-register-hook)
+  (defun +image-enable-horizontal-scroll ()
+    "Enable horizontal trackpad scrolling in the current image buffer."
+    (setq-local mouse-wheel-tilt-scroll t))
+
+  (defun +image-scroll-horizontally (event)
+    "Pan the image under horizontal scroll EVENT."
+    (interactive "e")
+    (let ((window (posn-window (event-start event))))
+      (when (window-live-p window)
+        (with-selected-window window
+          (let* ((pixels (car-safe (nth 4 event)))
+                 (columns (cond ((not (numberp pixels)) (event-line-count event))
+                                ((zerop pixels) 0)
+                                (t (max 1 (round (abs pixels) (frame-char-width))))))
+                 (right (eq (event-basic-type event) 'wheel-right)))
+            (image-forward-hscroll
+             (if (eq right (not mouse-wheel-flip-direction)) columns (- columns))))))))
+
+  :hook ((image-mode . scale-image-register-hook)
+         (image-mode . +image-enable-horizontal-scroll))
   :bind (:map image-mode-map
+              ("<wheel-left>" . +image-scroll-horizontally)
+              ("<wheel-right>" . +image-scroll-horizontally)
+              ("<double-wheel-left>" . +image-scroll-horizontally)
+              ("<double-wheel-right>" . +image-scroll-horizontally)
+              ("<triple-wheel-left>" . +image-scroll-horizontally)
+              ("<triple-wheel-right>" . +image-scroll-horizontally)
               ("C-f" . image-forward-hscroll-small)
               ("C-b" . image-backward-hscroll-small)
               ("M-f" . image-forward-hscroll-large)
