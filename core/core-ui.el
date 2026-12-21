@@ -302,6 +302,11 @@
   :bind ("C-c t z" . +focus-mode)
   :config
 
+  (defun +olivetti-before-window-state-put (&rest _)
+    "Clear Olivetti's split handlers before restoring a window layout."
+    (olivetti-reset-all-windows))
+  (advice-add 'window-state-put :before #'+olivetti-before-window-state-put)
+
   (defun +focus-mode()
     (interactive)
     (if (and (fboundp 'olivetti-mode) olivetti-mode)
