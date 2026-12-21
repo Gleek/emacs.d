@@ -113,48 +113,66 @@
   (interactive)
   (org-agenda nil " "))
 
-(defun +org-insert-date-tree ()
-  "Update existing date tree or insert a new one in the current Org buffer with inactive timestamps and checkbox counter."
+(defun +org-date-tree-sections (level titles)
+  "Ensure child headings TITLES at LEVEL in the narrowed subtree."
+  (goto-char (point-min))
+  (org-end-of-meta-data t)
+  (let ((position (point)))
+    (dolist (title titles)
+      (goto-char (point-min))
+      (unless (re-search-forward
+               (format "^%s %s[ \t]*$"
+                       (regexp-quote (make-string level ?*))
+                       (regexp-quote title)) nil t)
+        (goto-char position)
+        (unless (bolp) (insert "\n"))
+        (insert (make-string level ?*) " " title "\n")
+        (forward-line -1))
+      (org-end-of-subtree t t)
+      (setq position (point)))))
+
+(defun +org-insert-date-tree (&optional include-day)
+  "Ensure the current year, month and week in the Org buffer.
+Add monthly summary and weekly goals and summary sections.
+With INCLUDE-DAY, also ensure today's heading and move to its end."
   (interactive)
   (let* ((today (current-time))
          (year (format-time-string "%Y" today))
          (month (format-time-string "%B" today))
          (week (format-time-string "%W" today))
          (date-stamp (format-time-string "[%Y-%m-%d %a]" today))
-         (day-entry-point nil))
+         entry-point)
     (org-with-wide-buffer
      (goto-char (point-min))
-     (unless (re-search-forward (format "^\\* %s" year) nil t)
+     (unless (re-search-forward (format "^\\* %s$" year) nil t)
        (goto-char (point-max))
        (insert (format "\n* %s" year)))
      (org-narrow-to-subtree)
      (goto-char (point-min))
-     (unless (re-search-forward (format "^\\*\\* %s" month) nil t)
+     (unless (re-search-forward (format "^\\*\\* %s$" month) nil t)
        (goto-char (point-max))
        (insert (format "\n** %s" month)))
      (org-narrow-to-subtree)
+     (+org-date-tree-sections 3 '("summary"))
      (goto-char (point-min))
-     (unless (re-search-forward (format "^\\*\\*\\* Week %s" week) nil t)
+     (unless (re-search-forward (format "^\\*\\*\\* Week %s$" week) nil t)
        (goto-char (point-max))
        (insert (format "\n*** Week %s" week)))
      (org-narrow-to-subtree)
+     (+org-date-tree-sections 4 '("goals" "summary"))
      (goto-char (point-min))
-     (if (re-search-forward (format "^\\*\\*\\*\\* %s" (regexp-quote date-stamp)) nil t)
-         (progn
+     (when include-day
+       (if (re-search-forward
+            (format "^\\*\\*\\*\\* %s" (regexp-quote date-stamp)) nil t)
            (when (looking-at " \\[/\\]")
-             (delete-region (match-beginning 0) (match-end 0))
-             (insert " [0/0]"))
-           (end-of-line)
-           (setq day-entry-point (point)))
-       (goto-char (point-max))
-       (insert (format "\n**** %s [0/0]" date-stamp))
-       (newline)
-       (setq day-entry-point (point)))
-     (widen))
-    (org-update-statistics-cookies nil)
-    (when day-entry-point
-      (goto-char day-entry-point)
-      (indent-according-to-mode))))
+             (replace-match " [0/0]"))
+         (goto-char (point-max))
+         (insert (format "\n**** %s [0/0]\n" date-stamp)))
+       (org-update-statistics-cookies nil)
+       (org-end-of-subtree t t)
+       (unless (bolp) (insert "\n")))
+     (setq entry-point (point)))
+    (goto-char entry-point)))
 
 (use-package org
   :ensure nil
@@ -287,10 +305,11 @@
         (let ((link (org-store-link nil)))
           (with-current-buffer
               (find-file-noselect (concat +agenda-directory file))
-            (+org-insert-date-tree)
-            (goto-char (point-max))
+            (+org-insert-date-tree t)
             (insert (format "- [ ] %s\n" link))
-            (org-update-statistics-cookies nil)
+            (save-excursion
+              (forward-line -1)
+              (org-update-statistics-cookies nil))
             (message "Pushed %s to %s"
                      (string-trim-right
                       (replace-regexp-in-string
