@@ -117,18 +117,28 @@ by `diff--refine-hunk' to `smerge-refine-regions'."
          (overlay-start ov)
          (overlay-end ov)))))
 
-  (defun +magit-diff-tag-hunk-syntax-overlays-a (fn &rest args)
-    (let ((syntax-buffer (current-buffer))
-          (make-overlay-fn (symbol-function 'make-overlay)))
-      (cl-letf (((symbol-function 'make-overlay)
-                 (lambda (&rest overlay-args)
-                   (let ((ov (apply make-overlay-fn overlay-args)))
-                     (when (eq (overlay-buffer ov) syntax-buffer)
-                       (overlay-put ov '+magit-diff-hunk-syntax t))
-                     ov))))
-        (prog1 (apply fn args)
-          (+magit-diff-refine--remove-refined-syntax-overlays
-           (point-min) (point-max))))))
+  (defun +magit-diff-tag-hunk-syntax-overlays-a (fn &optional hunk)
+    (cond
+     ;; Highlighting a parent section also visits its children.  Keep
+     ;; on-demand syntax colouring limited to the hunk under point.
+     ((and hunk
+           (eq magit-diff-fontify-hunk t)
+           (not (eq hunk (magit-current-section))))
+      nil)
+     ((or (null hunk) (oref hunk fontified))
+      (funcall fn hunk))
+     (t
+      (let ((syntax-buffer (current-buffer))
+            (make-overlay-fn (symbol-function 'make-overlay)))
+        (cl-letf (((symbol-function 'make-overlay)
+                   (lambda (&rest overlay-args)
+                     (let ((ov (apply make-overlay-fn overlay-args)))
+                       (when (eq (overlay-buffer ov) syntax-buffer)
+                         (overlay-put ov '+magit-diff-hunk-syntax t))
+                       ov))))
+          (prog1 (funcall fn hunk)
+            (+magit-diff-refine--remove-refined-syntax-overlays
+             (oref hunk content) (oref hunk end))))))))
 
   (defun +magit-diff-refine-pair-limit-a
       (fn beg1 end1 beg2 end2 props-c &optional preproc props-r props-a)
