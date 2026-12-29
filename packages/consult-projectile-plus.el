@@ -45,6 +45,7 @@
     ("d" "find-directory" "jump to a project directory" 'consult-projectile-find-dir)
     ("D" "dired" "open project in dired" 'projectile-dired)
     ("b" "buffer" "jump to a project buffer" 'consult-projectile-switch-to-buffer)
+    ("B" "beads" "open Beads for project" 'beads)
     ("m" "manual-find-file" "find file manually from project root" 'consult-projectile-find-file-manually)
     ("a" "affe" "find file with affe" 'affe-find)
     ("z" "affe-no-ignore" "find file with affe" 'affe-find-no-ignore)
