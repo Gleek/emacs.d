@@ -14,15 +14,17 @@
 (setq frame-resize-pixelwise t)
 ;; Font/Themes
 (defvar default-font "Zed Mono")
-(set-frame-font (concat default-font " 14") 'keepsize t)
+(set-frame-font (font-spec :family default-font :size 14) 'keepsize t)
 ;; (set-face-font 'variable-pitch "Baskerville 15")
 ;; (set-face-font 'variable-pitch "ETBembo 17")
 
-;; (if IS-MAC
-;;     (set-face-attribute 'variable-pitch nil :family "Cusvenir Next" :height 1.2)
-;;   (set-face-attribute 'variable-pitch nil :family "Helvetica" :height 1.1))
-(set-face-attribute 'variable-pitch nil
-                    :family (if IS-ANDROID "sans" "Roboto Mono") :height 1.0)
+(cond
+ (IS-MAC
+  (set-face-attribute 'variable-pitch nil :family "EB Garamond" :height 1.2))
+ (IS-ANDROID
+  (set-face-attribute 'variable-pitch nil :family "sans" :height 1.0))
+ (t
+  (set-face-attribute 'variable-pitch nil :family "Roboto Mono" :height 1.0)))
 (set-face-attribute 'fixed-pitch nil :family default-font :height 1.0)
 (unless IS-ANDROID
   (set-fontset-font t 'arabic "Noto Nastaliq Urdu 11"))
@@ -76,8 +78,17 @@
 (when IS-MAC
   (setq ns-auto-hide-menu-bar nil)
   (setq ns-use-srgb-colorspace t)
+  (set-fontset-font t nil (font-spec :family "SF Pro") nil 'append)
   (set-fontset-font
    t 'symbol (font-spec :family "Apple Color Emoji") nil)
+  (with-eval-after-load 'dictionary
+    ;; NS treats Dictionary's fallback font "default" as a literal font name.
+    (let* ((face 'dictionary-word-definition-face)
+           (spec (get face 'face-defface-spec))
+           (fallback (assq t spec)))
+      (when (equal fallback '(t (:font "default")))
+        (face-spec-set face (append (remq fallback spec) '((t (:inherit default))))
+                       'face-defface-spec))))
   (add-to-list
    'default-frame-alist '(ns-transparent-titlebar . t))
   (use-package ns-auto-titlebar
@@ -122,8 +133,8 @@
   :after (doom-themes solaire-mode)
   :demand
   :config
-  (defvar +light-theme 'doom-one-light)
-  (defvar +dark-theme 'doom-nord-aurora)
+  (defvar +light-theme 'doom-tomorrow-day)
+  (defvar +dark-theme 'doom-tomorrow-night)
   (defvar +theme-type 'light)
   (when IS-MAC
     (setq +theme-type ns-system-appearance))
@@ -142,7 +153,6 @@
           (progn
             (+disable-all-themes)
             (setq +theme-type theme-type)
-            (disable-theme 'solaire-swap-bg-theme)
             (message "[theme] Loading %s" theme)
             (load-theme theme t t)
             (message "[theme] Enabling %s (including theme hooks)" theme)
@@ -162,24 +172,28 @@
   (defvar +system-theme-timer nil)
 
   (defun +schedule-system-theme (theme-type)
-    "Apply the latest system appearance outside the native callback."
-    (message "[theme %s] Appearance notification: %s; current: %s; pending: %s"
-             (format-time-string "%T") theme-type +theme-type
-             (timerp +system-theme-timer))
+    "Allow wake-up work to settle, then change appearance when Emacs is idle."
+    (message "[theme %s] Appearance notification: %s; current: %s"
+             (format-time-string "%T") theme-type +theme-type)
     (when (timerp +system-theme-timer)
       (cancel-timer +system-theme-timer))
-    (setq +system-theme-timer
-          (run-at-time
-           0.1 nil
-           (lambda (appearance)
-             (setq +system-theme-timer nil)
-             (if (and (eq appearance +theme-type)
-                          (memq (if (eq appearance 'light)
-                                    +light-theme +dark-theme)
-                                custom-enabled-themes))
-                 (message "[theme] Skipping already active appearance: %s" appearance)
-               (+apply-theme appearance)))
-           theme-type)))
+    (setq +system-theme-timer nil)
+    (if (and (eq theme-type +theme-type)
+             (memq (if (eq theme-type 'light) +light-theme +dark-theme)
+                   custom-enabled-themes))
+        (message "[theme] Skipping already active appearance: %s" theme-type)
+      (setq +system-theme-timer
+            (run-at-time
+             2 nil
+             (lambda (appearance)
+               (setq +system-theme-timer
+                     (run-with-idle-timer
+                      1 nil
+                      (lambda (latest-appearance)
+                        (setq +system-theme-timer nil)
+                        (+apply-theme latest-appearance))
+                      appearance)))
+             theme-type))))
 
   (+apply-theme +theme-type)
   (remove-hook 'ns-system-appearance-change-functions #'+apply-theme)
@@ -240,7 +254,7 @@
   (setq num3-group-size 3)
   (setq num3-threshold 6)
   (defun num3-face-setup(&rest _)
-    (set-face-attribute 'num3-face-even nil :underline t :weight 'bold :background nil))
+    (set-face-attribute 'num3-face-even nil :underline t :weight 'bold :background 'unspecified))
   (add-hook 'enable-theme-functions #'num3-face-setup)
   (num3-face-setup))
 
