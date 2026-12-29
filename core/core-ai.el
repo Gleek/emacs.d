@@ -479,6 +479,92 @@ Use ORIGINAL for normal Emacs link handling."
   (setq agent-shell-prompt-busy-frames
         ["⠋" "⠙" "⠹" "⠸" "⠼" "⠴" "⠦" "⠧" "⠇" "⠏"])
   (setq agent-shell-chat-mode-enabled t)
+
+  (defvar-local +agent-shell-turn nil
+    "Active prompt's timing pair and the marker where its response starts.")
+
+  (defun +agent-shell-duration (timing)
+    "Return elapsed seconds for TIMING, live or at completion."
+    (format "%ds" (round (float-time (time-since (car timing))))))
+
+  (defun +agent-shell-draw-clock ()
+    "Refresh only the current response when the elapsed second changes."
+    (when-let* ((timing (car +agent-shell-turn))
+                (elapsed (+agent-shell-duration timing))
+                ((not (equal elapsed (cdr timing)))))
+      (setcdr timing elapsed)
+      (agent-shell-chat--label-responses (marker-position (cdr +agent-shell-turn)))))
+
+  (defun +agent-shell-plain-marker (original)
+    "Keep the native input aligned while timing the response."
+    (let ((agent-shell-prompt-busy-frames
+           (unless +agent-shell-turn agent-shell-prompt-busy-frames)))
+      (funcall original)))
+
+  (advice-add 'agent-shell-chat--live-marker :around #'+agent-shell-plain-marker)
+  (advice-add 'agent-shell-chat--animate-live-marker :after #'+agent-shell-draw-clock)
+
+  (defvar +agent-shell-steer-owner nil)
+
+  (defun +agent-shell-bind-steer-owner (args)
+    "Remember which prompt owns a steering callback in ARGS."
+    (when-let* (((equal (map-elt (plist-get args :request) :method) "_session/steering"))
+                (callback (plist-get args :on-success)))
+      (let ((owner (seq-find (lambda (r) (equal (map-elt r :method) "session/prompt"))
+                             (map-elt (plist-get args :state) :active-requests))))
+        (setq args (plist-put args :on-success
+                              (lambda (response)
+                                (let ((+agent-shell-steer-owner owner))
+                                  (funcall callback response)))))))
+    args)
+
+  (advice-add 'agent-shell--send-request :filter-args #'+agent-shell-bind-steer-owner)
+
+  (defun +agent-shell-finish-segment (&optional _event)
+    "Freeze only the current segment's duration."
+    (when-let* ((timing (car +agent-shell-turn)))
+      (setcdr timing (+agent-shell-duration timing))
+      (setq +agent-shell-turn nil)))
+
+  (defun +agent-shell-start-segment (_event)
+    "Time a submitted prompt or an accepted steer on the same request."
+    (when-let* ((range (seq-find (lambda (r) (< (map-elt r :input-end) (point-max)))
+                                 (reverse (agent-shell-prompt-ranges))))
+                (start (map-elt range :prompt-start))
+                (timing (cons (current-time) nil)))
+      (with-silent-modifications
+        (put-text-property start (1+ start) '+agent-shell-time timing))
+      (let ((steer (get-text-property (map-elt range :input-start) 'agent-shell-steer-prefix)))
+        (when (or (not steer)
+                  (and +agent-shell-steer-owner
+                       (memq +agent-shell-steer-owner (map-elt agent-shell--state :active-requests))))
+          (when steer (+agent-shell-finish-segment))
+          (setcdr timing "0s")
+          (setq +agent-shell-turn (cons timing (copy-marker (map-elt range :input-end))))))))
+
+  (defun +agent-shell-track-turn-time ()
+    "Track timing separately in each agent shell."
+    (agent-shell-subscribe-to :shell-buffer (current-buffer) :event 'input-submitted
+                              :on-event #'+agent-shell-start-segment)
+    (dolist (event '(turn-complete error))
+      (agent-shell-subscribe-to :shell-buffer (current-buffer) :event event
+                                :on-event #'+agent-shell-finish-segment)))
+
+  (defun +agent-shell-timed-label (label)
+    "Draw LABEL with the submission time or elapsed seconds."
+    (if-let* ((start (map-elt label :prompt-start))
+              (timing (get-text-property start '+agent-shell-time))
+              (stamp (if (eq (map-elt label :role) 'user)
+                         (format-time-string "%H:%M" (car timing))
+                       (cdr timing))))
+        (propertize (agent-shell-chat-boxed-label
+                     (map-insert label :text (concat (map-elt label :text) " - " stamp)))
+                    'agent-shell-chat-show-empty t)
+      (agent-shell-chat-boxed-label label)))
+
+  (setq agent-shell-chat-label-function #'+agent-shell-timed-label)
+  (add-hook 'agent-shell-mode-hook #'+agent-shell-track-turn-time)
+
   ;; Keep chat indentation independent of the message font.
   (setq agent-shell-chat--body-indent
         (propertize agent-shell-chat--body-indent 'face 'default))
