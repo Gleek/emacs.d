@@ -45,10 +45,49 @@ Useful to checking the link under point."
   (help-at-pt-cancel-timer)
   (help-at-pt-set-timer))
 
+(defun +org--show-checkbox-ellipsis-p (fold)
+  "Return non-nil when FOLD belongs to or hides a checkbox item."
+  (let ((start (overlay-start fold)))
+    (and (overlay-get fold 'invisible)
+         (< (point-min) start (point-max))
+         (not (org-fold-folded-p (1- start)))
+         (eq (char-after start) ?\n)
+         (save-excursion
+           (save-match-data
+             (goto-char start)
+             (beginning-of-line)
+             (let* ((item (org-element-lineage (org-element-at-point) '(item plain-list) t))
+                    (struct (org-element-property :structure item))
+                    (begin (point))
+                    (end (overlay-end fold)))
+               (cl-loop for (position _indent _bullet _counter checkbox) in struct
+                        until (>= position end)
+                        thereis (and (>= position begin) checkbox))))))))
+
+(defun +org--add-checkbox-ellipsis (from to hide &optional spec)
+  "Decorate a list item fold from FROM to TO when HIDE is set."
+  (when (and hide (< from to)
+             (eq org-fold-core-style 'overlays)
+             (eq (org-fold-core-get-folding-spec-from-alias spec) 'org-fold-outline)
+             (eq (char-after from) ?\n)
+             (save-excursion
+               (save-match-data
+                 (goto-char from)
+                 (org-at-item-p))))
+    (dolist (fold (overlays-at from))
+      (when (and (= (overlay-start fold) from) (= (overlay-end fold) to)
+                 (eq (overlay-get fold 'invisible) 'org-fold-outline))
+        ;; Org reuses outline folds for lists. The string follows the fold
+        ;; overlay and disappears when isearch temporarily reveals it.
+        (overlay-put fold 'before-string
+                     (propertize " …" 'face 'org-ellipsis 'display
+                                 `(when (not (+org--show-checkbox-ellipsis-p ,fold))
+                                    space :width 0)))))))
 
 (use-package org
   :ensure nil
   :config
+  (advice-add #'org-fold-core-region :after #'+org--add-checkbox-ellipsis)
   (defface org-checkbox-done-text
     '((t (:foreground "#71696A" :strike-through t)))
     "Face for the text part of a checked org-mode checkbox.")
