@@ -390,6 +390,7 @@ Looks for CONVENTIONS.md, then CLAUDE.md, then AGENTS.md at the project root."
 
   ;; (+popup-rule "^Codex agent" :regexp t :align right :size 0.4 :select t :escape nil)
   ;; (+popup-rule "^Claude agent" :regexp t :align right :size 0.4 :select t :escape nil)
+  (setq agent-shell-command-completion-position 'anywhere)
   (setq agent-shell-session-restore-verbosity 'full)
   (defun agent-shell-reload-minimal ()
     "Reload this session with minimal restore, using Agent Shell's fallback."
