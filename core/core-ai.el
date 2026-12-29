@@ -308,6 +308,40 @@ Looks for CONVENTIONS.md, then CLAUDE.md, then AGENTS.md at the project root."
   ;; (+popup-rule "^Codex agent" :regexp t :align right :size 0.4 :select t :escape nil)
   ;; (+popup-rule "^Claude agent" :regexp t :align right :size 0.4 :select t :escape nil)
   (setq agent-shell-session-restore-verbosity 'full)
+  (defun agent-shell-reload-minimal ()
+    "Reload this session with minimal restore, using Agent Shell's fallback."
+    (interactive)
+    (let* ((shell (or (agent-shell--current-shell)
+                      (user-error "Not in a shell or viewport buffer")))
+           (state (buffer-local-value 'agent-shell--state shell))
+           (session-id (or (map-nested-elt state '(:session :id))
+                           (user-error "No active session to reload")))
+           (config (map-elt state :agent-config))
+           (agent-shell-mode-hook agent-shell-mode-hook))
+      ;; The replacement buffer reads verbosity in asynchronous ACP callbacks.
+      (add-hook 'agent-shell-mode-hook
+                (lambda ()
+                  (when (and session-id
+                             (equal session-id (map-elt agent-shell--state :resume-session-id))
+                             (eq config (map-elt agent-shell--state :agent-config)))
+                    (setq session-id nil)
+                    (let ((previous (local-variable-p 'agent-shell-session-restore-verbosity))
+                          (verbosity agent-shell-session-restore-verbosity)
+                          subscription)
+                      (setq-local agent-shell-session-restore-verbosity 'minimal)
+                      (setq subscription
+                            (agent-shell-subscribe-to
+                             :shell-buffer (current-buffer)
+                             :on-event (lambda (event)
+                                         (when (memq (map-elt event :event)
+                                                     '(init-finished error))
+                                           (if previous
+                                               (setq-local agent-shell-session-restore-verbosity verbosity)
+                                             (kill-local-variable 'agent-shell-session-restore-verbosity))
+                                           (agent-shell-unsubscribe :subscription subscription))))))))
+                -90)
+      (agent-shell-reload)))
+
   (setq agent-shell-session-strategy 'new)
   (setq agent-shell-busy-submit-default-function #'agent-shell-busy-submit-steer
         agent-shell-busy-submit-override-function #'agent-shell-busy-submit-queue)
