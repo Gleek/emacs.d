@@ -73,7 +73,7 @@ With prefix ARG, copy the absolute file name instead."
                     ;; further from the name
                     " " (icon 2 2 :left :elide)
                     ,(propertize " " 'display `(space :align-to 8)))
-                (name 18 18 :left :elide)
+                (name 40 40 :left :elide)
                 " " (size 9 -1 :right)
                 " " (mode 16 16 :left :elide)
                 ,@(when (require 'ibuffer-vc nil t)
