@@ -441,13 +441,19 @@ Use ORIGINAL for normal Emacs link handling."
     (advice-add 'agent-shell--render-header-model
                 :filter-return #'+agent-shell-pad-text-header)))
 
+(use-package agent-shell-orchestrator
+  :ensure (:host github :repo "Gleek/agent-shell-orchestrator"
+           :files (:defaults "skills"))
+  :after agent-shell
+  :demand t)
+
 (use-package agent-shell-claude-code
   :ensure nil
   :after agent-shell
   :demand t)
 
 (use-package agent-shell-codex
-  :ensure nil
+  :ensure (:host github :repo "Gleek/agent-shell-codex")
   :after agent-shell
   :demand t
   :custom
