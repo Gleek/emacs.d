@@ -299,6 +299,7 @@ Looks for CONVENTIONS.md, then CLAUDE.md, then AGENTS.md at the project root."
 
 
 (use-package agent-shell
+  :ensure (:host github :repo "Gleek/agent-shell")
   :commands (agent-shell-anthropic-start-claude-code agent-shell-openai-start-codex)
   :hook ((agent-shell-mode . +agent-shell-focus-mode)
          (agent-shell-mode . agent-shell-variable-pitch-mode))
@@ -583,7 +584,7 @@ Use ORIGINAL for normal Emacs link handling."
   ;;       (inhibit-same-window . t)))
   (setq agent-shell-file-display-action
         '(display-buffer-pop-up-window))
-  (setq agent-shell-activity-group-expand-by-default 'latest)
+  (setq agent-shell-activity-group-expand-by-default 'collapsed-preview)
 
 
 
