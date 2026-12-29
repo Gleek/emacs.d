@@ -11,20 +11,6 @@
 
 ;;; Code:
 
-;; (use-package yequake
-;;   :config
-;;   (add-to-list 'yequake-frames '("emacs-launcher"
-;;                                  (buffer-fns . #'consult-omni-multi)
-;;                                  (width . 0.4)
-;;                                  (height . 0.5)
-;;                                  (top . 0.3)
-;;                                  (frame-parameters . ((name . "emacs-launcher")
-;;                                                       (minibuffer . only)
-;;                                                       (autoraise . t)
-;;                                                       (undecorated . t)
-;;                                                       (window-system . ns))))))
-
-
 (use-package consult-omni
   :ensure (:fetcher github :repo "armindarvish/consult-omni" :files (:defaults "sources/*.el"))
   :commands (+launch-default-launcher consult-omni +launcher-org-quick-clock-in)
@@ -35,16 +21,33 @@
   (require 'consult-omni-sources)
   (require 'consult-omni-embark)
 
-  (defvar +launcher-space nil
-    "Space identifier for the current launcher invocation.")
-
   (defvar +launcher-active nil
     "Non-nil while a launcher minibuffer is active.")
 
-  (defun +launcher-quit ()
-    "Quit the launcher, including all recursive minibuffers."
-    (interactive)
-    (top-level))
+  (defun +launcher-interruptible-collection (fn async sources &optional min-input &rest args)
+    "Make FN's collection interruptible in the launcher.
+ASYNC, SOURCES, MIN-INPUT and ARGS are Omni's collection arguments."
+    (let ((collection (apply fn async sources min-input args)))
+      (if (not +launcher-active)
+          collection
+        (funcall
+         (consult--async-dynamic
+          (lambda (input callback)
+            ;; A retry must also cancel processes from the interrupted pass.
+            (funcall collection 'cancel)
+            ;; Flush through Consult's callback, but send source results
+            ;; directly to ASYNC: process callbacks can arrive after return.
+            (funcall callback nil)
+            (unless (length< input (or min-input consult-omni-async-min-input))
+              (consult-omni--multi-update-candidates async sources input args))))
+         (lambda (action)
+           ;; Consult handles strings, interruption and retries.  Retain
+           ;; Omni's lifecycle handler to cancel its processes on exit.
+           (unless (stringp action)
+             (funcall collection action)))))))
+
+  (advice-add 'consult-omni--multi-dynamic-collection
+              :around #'+launcher-interruptible-collection)
 
   (defun +launcher-minibuffer-setup ()
     "Apply launcher-specific UI and bindings to the current minibuffer."
@@ -54,13 +57,11 @@
       ;; its minibuffer use the same default face as the surrounding frame.
       (when (bound-and-true-p solaire-mode)
         (solaire-mode -1))
-      ;; `abort-recursive-edit' only leaves the innermost Embark prompt.
-      ;; `top-level' unwinds Embark and the outer Consult launcher together.
       (use-local-map (copy-keymap (current-local-map)))
-      (local-set-key (kbd "C-g") #'+launcher-quit)))
+      (local-set-key (kbd "C-g") #'abort-minibuffers)))
 
-  (defvar +launcher-frames (make-hash-table :test #'equal)
-    "Launcher frames indexed by their macOS Space identifier.")
+  (defvar +launcher-frame nil
+    "Reusable macOS launcher frame.  Yabai makes it available on all Spaces.")
 
   (defvar +launcher-sources
     '("Qalc" "Developer" "Static launcher" "Apps" "Org Agenda"
@@ -74,7 +75,12 @@
 F is expected to show up in the minibuffer.
 Currently the frame is shown on the primary monitor.
 Should be updated to show on the active monitor."
-    (let* ((pgtk-p (eq window-system 'pgtk))
+    (let* ((inhibit-quit nil)
+           (pgtk-p (eq window-system 'pgtk))
+           ;; Slow sources should wait for a pause rather than run between
+           ;; keystrokes.  These bindings only affect launcher invocations.
+           (consult-omni-dynamic-input-debounce 0.2)
+           (consult-omni-dynamic-input-throttle 0.5)
            (vertico-count 15)
            ;; Dynamic minibuffer frames work well under PGTK, but the NS frame
            ;; moves as it resizes.  Keep the original fixed frame on macOS.
@@ -95,6 +101,7 @@ Should be updated to show on the active monitor."
            (left (floor (* (if pgtk-p 0.225 0.25) monitor-width)))
            (top (floor (* (if pgtk-p 0.15 0.3) monitor-height)))
            (params `((name . "emacs-launcher")
+                     (title . "emacs-launcher")
                      (width . ,(cons 'text-pixels width))
                      (height . ,(if pgtk-p
                                     1
@@ -108,39 +115,31 @@ Should be updated to show on the active monitor."
                      (font . ,(concat default-font "-16"))
                      (alpha-background . 70)
                      (minibuffer . only)))
-           (cached-frame (and +launcher-space
-                              (gethash +launcher-space +launcher-frames)))
-           (frame
-            (if (frame-live-p cached-frame)
-                cached-frame
-              (let ((new-frame (make-frame params)))
-                (when +launcher-space
-                  (puthash +launcher-space new-frame +launcher-frames))
-                new-frame))))
+           (frame (if (and (eq window-system 'ns)
+                           (frame-live-p +launcher-frame))
+                      +launcher-frame
+                    (make-frame params))))
+      (when (eq window-system 'ns)
+        (setq +launcher-frame frame))
       (with-selected-frame frame
-        (when +launcher-space
-          ;; Frames cached for another Space are never touched here.  Showing
-          ;; only the frame created on the current Space avoids macOS Space
-          ;; switching and window-moving races.
-          (modify-frame-parameters frame params)
-          (make-frame-visible frame))
-        (select-frame-set-input-focus frame)
         (unwind-protect
             (let ((+launcher-active t))
-              ;; This dynamically scoped hook also applies to recursive
-              ;; minibuffers opened by Embark from inside the launcher.
+              (modify-frame-parameters frame params)
+              (make-frame-visible frame)
+              ;; NS input focus activates the app first and can switch Spaces.
+              ;; Hammerspoon focuses the specific window once it is visible.
+              (if (eq window-system 'ns)
+                  (raise-frame frame)
+                (select-frame-set-input-focus frame))
               (minibuffer-with-setup-hook #'+launcher-minibuffer-setup
-                (apply f args))
-              nil)
-          (progn
-            (when (frame-live-p frame)
-              (if +launcher-space
-                  (make-frame-invisible frame)
-                (delete-frame frame t)))
-            nil)))))
+                (apply f args)))
+          (when (frame-live-p frame)
+            (if (eq window-system 'ns)
+                (make-frame-invisible frame)
+              (delete-frame frame t)))))))
   (defun +launch-consult-omni()
     (interactive)
-    (launcher-creator 'consult-omni "" (propertize "\n   " 'face 'consult-omni-path-face)))
+    (launcher-creator 'consult-omni "" (propertize "   " 'face 'consult-omni-path-face)))
 
   (defun +launch--update-source-prop (source-key prop value)
     "Externally update the property PROP of SOURCE-KEY with VALUE.
@@ -179,10 +178,9 @@ Primarily used in the +launch-default-launcher to change the min-value for all t
                                 (nreverse (gethash source groups))))
        (funcall vertico-sort-function (nreverse ungrouped)))))
 
-  (defun +launch-default-launcher(&optional space)
+  (defun +launch-default-launcher()
     (interactive)
-    (let* ((+launcher-space space)
-           (vertico-sort-override-function #'+launcher-sort-by-source)
+    (let ((vertico-sort-override-function #'+launcher-sort-by-source)
            (consult-omni-multi-sources +launcher-sources))
       (+launch-consult-omni)))
 
