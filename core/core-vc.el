@@ -13,6 +13,49 @@
   (setq magit-diff-fontify-hunk t) ;; Too slow currently but I do some custom optimisations
   (setq magit-diff-refine-hunk t)
 
+  (defun +magit-show-line-counts ()
+    "Show added and deleted line counts on diff file and status headings."
+    (when (derived-mode-p 'magit-status-mode 'magit-diff-mode)
+      (save-excursion
+        (let ((search-invisible t))
+          (cl-labels
+              ((count-section
+                (section)
+                (let ((added 0)
+                      (deleted 0)
+                      (type (oref section type)))
+                  (cond
+                   ((eq type 'hunk)
+                    (when (and (oref section content)
+                               (not (oref section combined)))
+                      (goto-char (oref section content))
+                      (while (re-search-forward "^[+-]" (oref section end) t)
+                        (if (eq (char-before) ?+)
+                            (cl-incf added)
+                          (cl-incf deleted)))))
+                   ((not (eq type 'diffstat))
+                    (dolist (child (oref section children))
+                      (let ((counts (count-section child)))
+                        (cl-incf added (car counts))
+                        (cl-incf deleted (cdr counts))))))
+                  (when (and (memq type '(file staged unstaged))
+                             (> (+ added deleted) 0))
+                    (goto-char (oref section start))
+                    (let* ((end (line-end-position))
+                           (ov (make-overlay (1- end) end)))
+                      (overlay-put ov 'evaporate t)
+                      (overlay-put ov 'after-string
+                                   (concat "  "
+                                           (propertize (format "+%d" added)
+                                                       'face 'magit-diffstat-added)
+                                           " "
+                                           (propertize (format "−%d" deleted)
+                                                       'face 'magit-diffstat-removed)))))
+                  (cons added deleted))))
+            (count-section magit-root-section))))))
+
+  (add-hook 'magit-refresh-buffer-hook #'+magit-show-line-counts)
+
   (defcustom +magit-diff-refine-max-pair-chars 30000
     "Maximum combined characters in a changed pair to refine.
 This limits pathological fine-diff work without rejecting a large hunk
