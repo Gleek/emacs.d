@@ -300,11 +300,94 @@ Looks for CONVENTIONS.md, then CLAUDE.md, then AGENTS.md at the project root."
 
 (use-package agent-shell
   :commands (agent-shell-anthropic-start-claude-code agent-shell-openai-start-codex)
+  :hook ((agent-shell-mode . +agent-shell-focus-mode)
+         (agent-shell-mode . agent-shell-variable-pitch-mode))
   :bind (("C-c q a" . agent-shell)
          (:map agent-shell-mode-map
+               ("C-c t z" . +agent-shell-focus-mode)
+               ("C-z w" . agent-shell-copy-as-markdown)
                ("C-z r" . agent-shell-rename-buffer)))
   :config
   (require 'projectile)
+
+  (defvar-local agent-shell-variable-pitch--saved-cursor nil)
+
+  (defun +agent-shell-clear-prose-faces (&rest _)
+    "Remove display-only prose styling before Markdown rendering."
+    (let ((inhibit-read-only t))
+      (with-silent-modifications
+        (dolist (property '(face font-lock-face))
+          (font-lock--remove-face-from-text-property
+           (point-min) (point-max) property 'variable-pitch)))))
+
+  (defun +agent-shell-refontify-prose (&rest _)
+    "Apply prose styling after Markdown rendering."
+    (font-lock-flush))
+
+  (defun +agent-shell-match-prose (limit)
+    "Match agent prose up to LIMIT, skipping code and tables."
+    (let (matched)
+      (while (and (not matched) (< (point) limit))
+        (let* ((start (point))
+               (state (get-text-property start 'agent-shell-ui-state))
+               (id (or (map-elt state :qualified-id) ""))
+               (faces (ensure-list (get-text-property start 'font-lock-face)))
+               (end (next-property-change start nil limit)))
+          ;; Streaming markdown may have preserved our previous prose pass.
+          (when (memq 'variable-pitch faces)
+            (dolist (property '(face font-lock-face))
+              (font-lock--remove-face-from-text-property
+               start end property 'variable-pitch)))
+          (goto-char end)
+          (when (and (string-suffix-p "-agent_message_chunk" id)
+                     (not (get-text-property start 'agent-shell-markdown-table-source))
+                     (not (seq-intersection
+                           faces '(agent-shell-markdown-inline-code
+                                   agent-shell-markdown-source-block
+                                   agent-shell-markdown-source-block-language))))
+            (set-match-data (list start end))
+            (setq matched t))))
+      matched))
+
+  (define-minor-mode agent-shell-variable-pitch-mode
+    "Use variable-pitch agent prose and a bar cursor; keep other text monospaced."
+    :lighter nil
+    (if agent-shell-variable-pitch-mode
+        (progn
+          (unless agent-shell-variable-pitch--saved-cursor
+            (setq agent-shell-variable-pitch--saved-cursor
+                  (cons (local-variable-p 'cursor-type) cursor-type)))
+          (setq-local cursor-type 'bar))
+      (when agent-shell-variable-pitch--saved-cursor
+        (if (car agent-shell-variable-pitch--saved-cursor)
+            (setq-local cursor-type (cdr agent-shell-variable-pitch--saved-cursor))
+          (kill-local-variable 'cursor-type))
+        (setq agent-shell-variable-pitch--saved-cursor nil)))
+    (font-lock-remove-keywords
+     nil '((+agent-shell-match-prose (0 'variable-pitch append))))
+    (remove-function (local 'agent-shell-markdown-render-function)
+                     #'+agent-shell-clear-prose-faces)
+    (remove-function (local 'agent-shell-markdown-render-function)
+                     #'+agent-shell-refontify-prose)
+    (+agent-shell-clear-prose-faces)
+    (when agent-shell-variable-pitch-mode
+      (add-function :before (local 'agent-shell-markdown-render-function)
+                    #'+agent-shell-clear-prose-faces)
+      (add-function :after (local 'agent-shell-markdown-render-function)
+                    #'+agent-shell-refontify-prose)
+      (font-lock-add-keywords
+       nil '((+agent-shell-match-prose (0 'variable-pitch append)))))
+    (font-lock-flush))
+
+  (define-minor-mode +agent-shell-focus-mode
+    "Center agent-shell text in a 90-column body when Olivetti is available."
+    :lighter nil
+    (when (require 'olivetti nil t)
+      (if +agent-shell-focus-mode
+          (setq-local olivetti-body-width 90)
+        (kill-local-variable 'olivetti-body-width))
+      (olivetti-mode (if +agent-shell-focus-mode 1 -1))))
+
   ;; (+popup-rule "^Codex agent" :regexp t :align right :size 0.4 :select t :escape nil)
   ;; (+popup-rule "^Claude agent" :regexp t :align right :size 0.4 :select t :escape nil)
   (setq agent-shell-session-restore-verbosity 'full)
@@ -396,6 +479,10 @@ Use ORIGINAL for normal Emacs link handling."
   (setq agent-shell-prompt-busy-frames
         ["⠋" "⠙" "⠹" "⠸" "⠼" "⠴" "⠦" "⠧" "⠇" "⠏"])
   (setq agent-shell-chat-mode-enabled t)
+  ;; Keep chat indentation independent of the message font.
+  (setq agent-shell-chat--body-indent
+        (propertize agent-shell-chat--body-indent 'face 'default))
+
   (setq agent-shell-persistent-prompt-enabled t)
   (setq agent-shell-openai-default-session-mode-id "agent-full-access")
 
