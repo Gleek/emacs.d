@@ -57,6 +57,18 @@
         ("p" "project" entry (file ,(concat +agenda-directory "next.org"))
          (function +org-capture-template-from-file))))
 
+(use-package org-natural-dates
+  :ensure (:fetcher github :repo "Gleek/org-natural-dates" :branch "main")
+  :after org
+  :demand t
+  :config
+  (require 'org-natural-dates-duckling)
+  (setq org-natural-dates-duckling-directory
+        (expand-file-name "org-natural-dates/" CACHE-DIR))
+  (org-natural-dates-duckling-mode 1)
+  (add-hook 'org-capture-before-finalize-hook
+            #'org-natural-dates-capture-finalize-hook))
+
 
 (defun org-entry-waiting-hook ()
   "Custom function to handle WAITING state transitions."
