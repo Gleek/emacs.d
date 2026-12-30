@@ -117,16 +117,14 @@ To be used by `eww-after-render-hook'."
     (interactive)
     (let ((browse-url-browser-function 'eww-browse-url))
       (call-interactively 'elfeed-search-browse-url)))
-  ;; TODO: Have to call (elfeed-db-load) manually to fix the index file
-  (add-to-list 'org-capture-templates
-               `("e" "elfeed entry"
-                 entry
-                 (file ,(concat +org-directory "inbox.org"))
-                 "* TODO %a"
-                 :immediate-finish t))
-  (defun elfeed-org-capture()
+  (defun elfeed-org-capture ()
     (interactive)
-    (org-capture nil "e")))
+    (require 'org-capture)
+    (let ((org-capture-templates
+           `(("e" "elfeed entry" entry
+              (file ,(expand-file-name "inbox.org" +org-directory))
+              "* TODO %a" :immediate-finish t))))
+      (org-capture nil "e"))))
 
 (use-package elfeed-tube
   :after elfeed
