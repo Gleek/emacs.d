@@ -95,6 +95,14 @@
   (add-hook 'pdf-annot-list-mode-hook #'hide-mode-line-mode)
   (pdf-tools-install :no-query))
 
+(use-package vellumory
+  :if (not IS-ANDROID)
+  :ensure (:host github :repo "cypl0x/vellumory" :files ("lisp/*.el"))
+  :demand t
+  :config
+  (vellumory-install))
+
+
 (use-package saveplace-pdf-view
   :hook (pdf-view-mode . (lambda ()
                            (require 'saveplace-pdf-view)
