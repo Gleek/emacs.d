@@ -436,6 +436,58 @@ Drag between any two opposite corners of the area to keep."
   :config
   (+popup-rule "^\\*system-packages\\*" :regexp t :align below :size 0.4))
 
+(use-package ready-player
+  :bind-keymap ("C-c m" . ready-player-minor-mode-map)
+  :bind (:map dired-mode-map
+              ("E" . +ready-player-enqueue-next))
+  :mode ((rx "." (or "mp3" "wav" "flac" "m4a" "aac" "ogg" "opus" "aiff") eos)
+         . ready-player-major-mode)
+  :custom
+  (ready-player-ask-for-project-sustainability nil)
+  (ready-player-autoplay nil)
+  (ready-player-my-media-collection-location (expand-file-name "~/Music/"))
+  :config
+  (defun +ready-player-enqueue-next ()
+    "Play marked Dired audio files or directories after the current track.
+Use Ready Player's existing Dired playlist and search index.
+Enables playlist repeat for automatic progression.  Reverting the playlist
+Dired buffer discards these temporary additions."
+    (interactive)
+    (let* ((player (or (ready-player--active-buffer t)
+                       (user-error "Open a Ready Player track first")))
+           (current (buffer-file-name player))
+           (playlist (with-current-buffer player
+                       (ready-player--dired-playback-buffer)))
+           (files (seq-uniq
+                   (seq-filter
+                    (lambda (file) (and (ready-player-is-audio-p file)
+                                        (not (equal file current))))
+                    (mapcan (lambda (path)
+                              (if (file-directory-p path)
+                                  (sort (directory-files-recursively path ".") #'string-lessp)
+                                (list path)))
+                            (dired-get-marked-files))))))
+      (unless files (user-error "No other audio files selected"))
+      (with-current-buffer playlist
+        (save-excursion
+          (dolist (file files)
+            (when (dired-goto-file file) (dired-kill-line 1)))
+          (unless (dired-goto-file current)
+            (user-error "Current track is missing from the playback list"))
+          (forward-line 1)
+          (let ((inhibit-read-only t))
+            (dired-insert-directory default-directory
+                                    (concat dired-actual-switches " -d") files))))
+      (setq ready-player-repeat 'playlist)
+      (ready-player--index-dired-buffer playlist)
+      (ready-player--refresh)
+      (message "Play next: %d audio file(s)" (length files))))
+  (when IS-MAC
+    (ready-player-macos-use-sf-symbols))
+  (define-key ready-player-minor-mode-map (kbd "d")
+              (lambda () (interactive) (dired "~/Music/")))
+  (ready-player-mode +1))
+
 (use-package bongo
   :bind (("C-c b s" . bongo-seek)
          ("C-c b b" . +jump-to-music)

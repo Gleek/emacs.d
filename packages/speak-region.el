@@ -10,10 +10,6 @@
 ;; 
 
 ;;; Code:
-(require 'bongo)
-
-(defvar bongo-speak-buffer "*bongo-speak-region*")
-
 (defvar speak-tmp-file-name "speak-region.wav")
 (defvar speak-speed "280")
 
@@ -49,36 +45,6 @@
     (if speak-region-debug (message "Running: %s" command))
     (start-process-shell-command "say" nil
                                  command)))
-
-(defun speak-region-bongo(buf-str)
-  (let* ((str (speak-region--clean buf-str))
-         (file-name (expand-file-name speak-tmp-file-name (temporary-file-directory)))
-         (command (format "say -r %s -o %s --data-format=LEF32@22050 %s"
-                          speak-speed
-                          file-name
-                          str))
-         (shell-out (shell-command-to-string command)))
-    (if speak-region-debug (message "Running: %s" command))
-    (if speak-region-debug (message "Output: %s" shell-out))
-    (speak-region-push-to-bongo file-name)))
-
-
-(dolist (buffer (buffer-list))
-  (when (and (bongo-playlist-buffer-p buffer)
-             (not (eq buffer (current-buffer))))
-    buffer))
-;; TODO: use bongo instead of directly using mpv
-;; Currently works but has two problems:
-;; - say runs synchronously
-(defun speak-region-push-to-bongo(file)
-  "FILE to play."
-  (let ((buffer (get-buffer-create bongo-speak-buffer)))
-    (with-current-buffer buffer
-      (when (not (bongo-playlist-buffer-p))
-        (bongo-playlist-mode))
-      (bongo-erase-buffer)
-      (bongo-insert-file file)
-      (bongo-play-line (point-min)))))
 
 (provide 'speak-region)
 ;;; speak-region.el ends here

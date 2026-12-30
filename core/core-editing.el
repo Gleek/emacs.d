@@ -218,7 +218,6 @@ https://emacs.stackexchange.com/a/12124/2144"
          ("<C-m> C-.".   mc/mark-next-like-this)
          ("<C-m> C-,".   mc/mark-previous-like-this)
          ;; Courtesy: jwiegley
-         ("C-c m"       . mc/mark-all-dwim)
          ("<C-m> ^"     . mc/edit-beginnings-of-lines)
          ("<C-m> `"     . mc/edit-beginnings-of-lines)
          ("<C-m> $"     . mc/edit-ends-of-lines)
