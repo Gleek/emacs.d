@@ -311,6 +311,14 @@ Looks for CONVENTIONS.md, then CLAUDE.md, then AGENTS.md at the project root."
   :config
   (require 'projectile)
 
+  (defun +agent-shell-collect-history-p (&rest _)
+    "Keep history queries except the scan for Agent Shell's ACP executor."
+    (not (and (derived-mode-p 'agent-shell-mode)
+              (eq (cadr (backtrace-frame 1 'shell-maker--extract-history))
+                  'shell-maker--eval-input-on-buffer-v2))))
+
+  (advice-add 'shell-maker--extract-history :before-while #'+agent-shell-collect-history-p)
+
   (defvar-local agent-shell-variable-pitch--saved-cursor nil)
 
   (defun +agent-shell-clear-prose-faces (&rest _)
@@ -340,7 +348,12 @@ Looks for CONVENTIONS.md, then CLAUDE.md, then AGENTS.md at the project root."
               (font-lock--remove-face-from-text-property
                start end property 'variable-pitch)))
           (goto-char end)
-          (when (and (string-suffix-p "-agent_message_chunk" id)
+          (when (and (or (string-suffix-p "-agent_message_chunk" id)
+                         (and (string-prefix-p "darbar-background-updates-" id)
+                              (not (eq (map-elt state :kind) 'group))
+                              (not (get-text-property start 'darbar-background-updates-title))
+                              (memq (get-text-property start 'agent-shell-ui-section)
+                                    '(label-left body))))
                      (not (get-text-property start 'agent-shell-markdown-table-source))
                      (not (seq-intersection
                            faces '(agent-shell-markdown-inline-code
@@ -478,9 +491,8 @@ Use ORIGINAL for normal Emacs link handling."
                                                                        (/ phase 16.0))))))))))
                              (number-sequence 0 7) ""))
                 (number-sequence 0 15)))
-  (setq agent-shell-prompt-busy-frames
-        ["⠋" "⠙" "⠹" "⠸" "⠼" "⠴" "⠦" "⠧" "⠇" "⠏"])
-  (setq agent-shell-chat-mode-enabled t)
+  (setq agent-shell-chat-mode-enabled t
+        agent-shell-prompt-busy-frames ["⠋" "⠙" "⠹" "⠸" "⠼" "⠴" "⠦" "⠧" "⠇" "⠏"])
 
   (defvar-local +agent-shell-turn nil
     "Active prompt's timing pair and the marker where its response starts.")
@@ -573,7 +585,6 @@ Use ORIGINAL for normal Emacs link handling."
 
   (setq agent-shell-persistent-prompt-enabled t)
   (setq agent-shell-openai-default-session-mode-id "agent-full-access")
-
   (setq agent-shell-preferred-agent-config
         ;; (agent-shell-anthropic-make-claude-code-config)
         (agent-shell-openai-make-codex-config)
@@ -584,13 +595,12 @@ Use ORIGINAL for normal Emacs link handling."
   ;;       (inhibit-same-window . t)))
   (setq agent-shell-file-display-action
         '(display-buffer-pop-up-window))
-  (setq agent-shell-activity-group-expand-by-default 'collapsed-preview)
-
-
+  (setq-default agent-shell-activity-group-expand-by-default 'collapsed-preview)
 
   (setq agent-shell-permission-responder-function
         #'agent-shell-permission-allow-always)
-  (setq agent-shell-show-welcome-message nil)
+  (setq agent-shell-show-welcome-message nil
+        agent-shell-show-account-updates nil)
 
   (setq agent-shell-anthropic-claude-environment nil)
   (setq agent-shell-header-style 'text)
