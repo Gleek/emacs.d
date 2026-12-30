@@ -35,6 +35,7 @@
 
 (if (file-exists-p (expand-file-name "core/core-secrets.el" user-emacs-directory))
     (use-package core-secrets :ensure nil :demand t))
+(use-package core-darbar :ensure nil :demand t)
 
 (use-package core-org :ensure nil :demand t)
 (use-package core-go :ensure nil :demand t)
